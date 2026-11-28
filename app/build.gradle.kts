@@ -12,7 +12,7 @@ android {
 
     defaultConfig {
         // Its own id so it installs next to upstream OpenTV instead of replacing it.
-        applicationId = "app.opentvmobile"
+        applicationId = "pt.sangriaman.xutos"
         minSdk = 23
         targetSdk = 35
         versionCode = 101
