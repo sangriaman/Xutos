@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.5
+
+- **Atualizações do Xutos** — a app procura versões novas nas releases do repositório Xutos e oferece
+  "Atualizar" para descarregar e instalar. Também em Definições → Sobre → Procurar atualizações.
+
 ## 1.1.4
 
 - **Grelha de canais** — a TV em direto mostra sempre todos os canais, em quadrados de 2 por linha
