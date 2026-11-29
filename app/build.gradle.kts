@@ -15,8 +15,8 @@ android {
         applicationId = "pt.sangriaman.xutos"
         minSdk = 23
         targetSdk = 35
-        versionCode = 105
-        versionName = "1.1.4"
+        versionCode = 106
+        versionName = "1.1.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

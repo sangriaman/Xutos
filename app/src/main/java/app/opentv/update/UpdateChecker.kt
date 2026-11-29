@@ -80,7 +80,7 @@ class UpdateChecker(
 
     companion object {
         /** The single place the project's GitHub location is written down. */
-        const val REPO_SLUG = "opentv-mobile/opentv-mobile"
+        const val REPO_SLUG = "sangriaman/Xutos"
 
         /**
          * The GitHub release body is written for developers and has GitHub's auto-generated
