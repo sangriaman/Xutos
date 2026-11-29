@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.4
+
+- **Grelha de canais** — a TV em direto mostra sempre todos os canais, em quadrados de 2 por linha
+  com o logótipo. Toque para ver; toque longo para o menu do canal (favorito, ocultar…).
+- **Sem filtros nem pesquisa** — saem as categorias, recentes, favoritos, ordenação e a pesquisa.
+- **APK com o nome Xutos** — as releases passam a ter `Xutos.apk`.
+
 ## 1.1.3
 
 - **Xutos em todo o lado** — o nome substitui "OpenTV Mobile" nos textos da app e no topo do ecrã.

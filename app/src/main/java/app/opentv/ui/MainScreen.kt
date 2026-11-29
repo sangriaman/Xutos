@@ -307,9 +307,6 @@ internal fun PhoneLandscapeRail(
             }
         }
         Column(Modifier.width(48.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
-            IconButton(onClick = onOpenSearch, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.nav_search))
-            }
             IconButton(onClick = onRefresh, enabled = !isSyncing, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.phone_refresh))
                 if (isSyncing) {
@@ -351,9 +348,6 @@ private fun PhoneTopBar(
         IconButton(onClick = onRefresh, enabled = !isSyncing) {
             if (isSyncing) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
             else Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.phone_refresh))
-        }
-        IconButton(onClick = onOpenSearch) {
-            Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.nav_search))
         }
         IconButton(onClick = onOpenProfiles) {
             Icon(Icons.Filled.Person, contentDescription = activeProfileName)
