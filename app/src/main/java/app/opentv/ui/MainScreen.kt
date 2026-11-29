@@ -157,26 +157,8 @@ fun MainScreen(
     // Back from a non-home tab returns to the home tab rather than dropping out of the app.
     BackHandler(enabled = tab != homeTab) { tab = homeTab }
 
-    // On the home tab, Back would otherwise drop straight out to the TV launcher — one stray press
-    // and you've closed the app. Ask first. (A dialog or panel open in a child screen swallows Back
-    // before this, so this only fires at the true root.)
-    var showExit by remember { mutableStateOf(false) }
-    BackHandler(enabled = tab == homeTab) { showExit = true }
-    if (showExit) {
-        AlertDialog(
-            onDismissRequest = { showExit = false },
-            title = { Text(stringResource(R.string.exit_title)) },
-            text = { Text(stringResource(R.string.exit_body)) },
-            confirmButton = {
-                TextButton(onClick = { showExit = false; context.findActivity()?.finish() }) {
-                    Text(stringResource(R.string.exit_confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showExit = false }) { Text(stringResource(R.string.exit_cancel)) }
-            },
-        )
-    }
+    // Xutos: Back on the home tab leaves straight away — no "Leave?" confirmation.
+    BackHandler(enabled = tab == homeTab) { context.findActivity()?.finish() }
 
     val content: @Composable () -> Unit = {
         when (tab) {

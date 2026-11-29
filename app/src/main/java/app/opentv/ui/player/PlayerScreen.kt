@@ -57,6 +57,8 @@ import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -426,7 +428,8 @@ fun PlayerScreen(
         // Swipe left for the next channel, right for the previous — like turning pages.
         PlayerGestureLayer(
             enabled = touch && !inPip,
-            dragsEnabled = !channelListVisible && panel == Panel.NONE,
+            // Xutos: no swipe-to-zap — channel changes go through the Previous / Next buttons.
+            dragsEnabled = false,
             onTap = {
                 when {
                     channelListVisible -> channelListVisible = false
@@ -582,52 +585,20 @@ fun PlayerScreen(
                     Modifier.horizontalScroll(rememberScrollState()),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (controller.isSeekable) {
-                        BarChip(Icons.Filled.FastRewind, stringResource(R.string.player_rewind), false) {
-                            controller.seekBackward(); interaction++
-                        }
+                    // Xutos: only channel stepping and pop-out. Pause, subtitles, audio, quality,
+                    // display and record are gone; zapping is by these buttons, not by swiping.
+                    if (queue.size > 1) {
+                        BarChip(
+                            icon = Icons.Filled.SkipPrevious,
+                            label = stringResource(R.string.xutos_previous_channel),
+                            selected = false,
+                            focusRequester = barFocus,
+                        ) { zapBy(-1); interaction++ }
                         Spacer(Modifier.width(10.dp))
-                    }
-                    BarChip(
-                        icon = if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
-                        label = if (paused) stringResource(R.string.common_play) else stringResource(R.string.player_pause),
-                        selected = false,
-                        focusRequester = barFocus,
-                    ) {
-                        controller.player.playWhenReady = paused
-                        interaction++
-                    }
-                    if (controller.isSeekable) {
-                        Spacer(Modifier.width(10.dp))
-                        BarChip(Icons.Filled.FastForward, stringResource(R.string.player_forward), false) {
-                            controller.seekForward(); interaction++
+                        BarChip(Icons.Filled.SkipNext, stringResource(R.string.xutos_next_channel), false) {
+                            zapBy(1); interaction++
                         }
                     }
-
-                    Spacer(Modifier.width(20.dp))
-                    BarChip(Icons.Filled.Subtitles, stringResource(R.string.player_subtitles), panel == Panel.SUBTITLES) {
-                        panel = if (panel == Panel.SUBTITLES) Panel.NONE else Panel.SUBTITLES; interaction++
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    BarChip(Icons.Filled.Audiotrack, stringResource(R.string.player_audio), panel == Panel.AUDIO) {
-                        panel = if (panel == Panel.AUDIO) Panel.NONE else Panel.AUDIO; interaction++
-                    }
-                    if (variants.size > 1) {
-                        Spacer(Modifier.width(10.dp))
-                        BarChip(Icons.Filled.HighQuality, stringResource(R.string.player_quality), panel == Panel.QUALITY) {
-                            panel = if (panel == Panel.QUALITY) Panel.NONE else Panel.QUALITY; interaction++
-                        }
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    PlayerDisplayControls(settings, onMenuVisibilityChanged = { displayMenuOpen = it }) { interaction++ }
-                    Spacer(Modifier.width(10.dp))
-                    val recordingThis = activeRecordings.any { it.channelId == currentId }
-                    BarChip(
-                        icon = Icons.Filled.FiberManualRecord,
-                        label = if (recordingThis) stringResource(R.string.common_stop) else stringResource(R.string.player_record),
-                        selected = recordingThis,
-                        iconTint = Color(0xFFE53935),
-                    ) { toggleRecord() }
                     if (pipSupported) {
                         Spacer(Modifier.width(10.dp))
                         BarChip(Icons.Filled.PictureInPictureAlt, stringResource(R.string.player_pop_out), false) {
