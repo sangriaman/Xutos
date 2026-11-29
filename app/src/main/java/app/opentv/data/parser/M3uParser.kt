@@ -76,28 +76,35 @@ object M3uParser {
                         skipped++
                     } else {
                         val attributes = pendingAttributes
-                        val streamId = attributes["tvg-id"]
+                        val baseId = attributes["tvg-id"]
                             ?.takeIf { it.isNotBlank() }
                             ?.let { "tvg:$it" }
                             ?: "url:${stableHash(line)}"
 
-                        // Providers repeat the same tvg-id across quality variants. Keep the
-                        // first and drop later duplicates rather than letting them collide on
-                        // the unique index and abort the whole import.
-                        if (seenStreamIds.add(streamId)) {
-                            channels += Channel(
-                                sourceId = sourceId,
-                                streamId = streamId,
-                                name = name,
-                                categoryId = attributes["group-title"]?.takeIf { it.isNotBlank() },
-                                logoUrl = (attributes["tvg-logo"] ?: attributes["logo"])
-                                    ?.takeIf { it.isNotBlank() },
-                                epgChannelId = attributes["tvg-id"]?.takeIf { it.isNotBlank() },
-                                number = pendingNumber,
-                                streamUrl = line,
-                                sortIndex = index++,
-                            )
+                        // Providers repeat the same tvg-id across quality variants (and some reuse
+                        // one id for different channels). Keep EVERY entry: the first keeps the
+                        // plain id (so favourites survive), later ones get a URL-derived suffix so
+                        // they never collide on the unique (sourceId, streamId) index.
+                        var streamId = baseId
+                        if (!seenStreamIds.add(streamId)) {
+                            streamId = "$baseId#${stableHash(line)}"
+                            var n = 2
+                            while (!seenStreamIds.add(streamId)) {
+                                streamId = "$baseId#${stableHash(line)}#${n++}"
+                            }
                         }
+                        channels += Channel(
+                            sourceId = sourceId,
+                            streamId = streamId,
+                            name = name,
+                            categoryId = attributes["group-title"]?.takeIf { it.isNotBlank() },
+                            logoUrl = (attributes["tvg-logo"] ?: attributes["logo"])
+                                ?.takeIf { it.isNotBlank() },
+                            epgChannelId = attributes["tvg-id"]?.takeIf { it.isNotBlank() },
+                            number = pendingNumber,
+                            streamUrl = line,
+                            sortIndex = index++,
+                        )
                     }
                     pendingName = null
                     pendingAttributes = emptyMap()

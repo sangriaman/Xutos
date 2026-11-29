@@ -850,8 +850,15 @@ class CatalogRepository(
                     if (rank == 0) rank = c.qualityRank
                 }
             }
+            // Channels are no longer folded together, so keep what tells look-alikes apart:
+            // the country tag and the quality from the name ("PT| SPORT TV 1 HD").
+            val shown = buildString {
+                n.region?.let { append(it.uppercase()).append("| ") }
+                append(n.baseName)
+                if (n.qualityLabel.isNotBlank()) append(' ').append(n.qualityLabel)
+            }
             channel.copy(
-                displayName = n.baseName,
+                displayName = shown,
                 groupKey = n.groupKey,
                 qualityRank = rank,
                 qualityLabel = label,
@@ -1047,7 +1054,7 @@ class CatalogRepository(
          * already-imported channels. The app compares it against a stored value on launch
          * and runs [renormalizeAll] once when it moves.
          */
-        const val NORMALIZER_VERSION = 2
+        const val NORMALIZER_VERSION = 3
     }
 }
 
