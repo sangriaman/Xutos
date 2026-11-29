@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+
+- **Nome da app** — instalada, a app chama-se Xutos em todas as línguas.
+
 ## 1.1.1
 
 - **Novo ícone** — bola de futebol sobre relva verde.
