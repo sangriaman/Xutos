@@ -20,6 +20,8 @@ import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -128,7 +130,7 @@ class BrowsingViewportTest {
             }
         }
         val window = compose.onNodeWithTag("window").getUnclippedBoundsInRoot()
-        for (label in listOf(search, refresh, "Test profile", settings)) {
+        for (label in listOf(refresh, "Test profile", settings)) {
             val action = compose.onNodeWithContentDescription(label)
             action.assertIsDisplayed().assertWidthIsEqualTo(48.dp).assertHeightIsEqualTo(48.dp)
             val bounds = action.getUnclippedBoundsInRoot()
@@ -139,9 +141,11 @@ class BrowsingViewportTest {
             action.performClick()
         }
         compose.runOnIdle {
-            assertThat(calls).containsExactly(search, refresh, "Test profile", settings).inOrder()
+            assertThat(calls).containsExactly(refresh, "Test profile", settings).inOrder()
             syncing.value = true
         }
+        // Xutos removed search from the phone shell.
+        compose.onAllNodesWithContentDescription(search).assertCountEquals(0)
         compose.onNodeWithContentDescription(refresh).assertIsDisplayed().assertIsNotEnabled()
         compose.onNodeWithContentDescription(settings).assertIsDisplayed().performClick()
         compose.runOnIdle { assertThat(calls.last()).isEqualTo(settings) }
