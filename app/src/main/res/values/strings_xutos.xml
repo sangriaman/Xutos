@@ -10,4 +10,6 @@
     <string name="xutos_show_selected">Show</string>
     <string name="xutos_cancel_selection">Cancel</string>
     <string name="xutos_select_hint">Tap channels to select them, or long-press a channel.</string>
+    <string name="xutos_previous_channel">Previous</string>
+    <string name="xutos_next_channel">Next</string>
 </resources>

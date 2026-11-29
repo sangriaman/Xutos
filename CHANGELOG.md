@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.6
+
+- **Leitor mais simples** — na barra de baixo ficam só **Anterior**, **Seguinte** e **Destacar**
+  (imagem na imagem). Saem Pausa, Legendas, Áudio, Qualidade, Tamanho do vídeo, Orientação e Gravar.
+- **Mudar de canal por botões** — deixa de se mudar de canal a deslizar no ecrã.
+- **Sair sem confirmação** — Voltar no ecrã inicial fecha logo a app.
+
 ## 1.1.5
 
 - **Atualizações do Xutos** — a app procura versões novas nas releases do repositório Xutos e oferece

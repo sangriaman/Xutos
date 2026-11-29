@@ -9,4 +9,6 @@
     <string name="xutos_show_selected">Mostrar</string>
     <string name="xutos_cancel_selection">Cancelar</string>
     <string name="xutos_select_hint">Toque nos canais para os selecionar, ou mantenha premido um canal.</string>
+    <string name="xutos_previous_channel">Anterior</string>
+    <string name="xutos_next_channel">Seguinte</string>
 </resources>
