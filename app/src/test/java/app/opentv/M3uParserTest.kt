@@ -71,9 +71,9 @@ class M3uParserTest {
     }
 
     @Test
-    fun `duplicate tvg-ids do not collide`() {
-        // Providers routinely list SD and HD variants under one tvg-id. The unique index on
-        // (sourceId, streamId) would otherwise abort the entire import.
+    fun `duplicate tvg-ids are all kept without colliding`() {
+        // Providers routinely list SD and HD variants under one tvg-id. Every entry is kept,
+        // each with a distinct streamId so the unique index on (sourceId, streamId) holds.
         val playlist = """
             #EXTM3U
             #EXTINF:-1 tvg-id="dup",Channel SD
@@ -84,8 +84,26 @@ class M3uParserTest {
 
         val result = M3uParser.parse(playlist, sourceId = 1)
 
-        assertThat(result.channels).hasSize(1)
-        assertThat(result.channels.single().name).isEqualTo("Channel SD")
+        assertThat(result.channels).hasSize(2)
+        assertThat(result.channels.map { it.name }).containsExactly("Channel SD", "Channel HD").inOrder()
+        assertThat(result.channels[0].streamId).isEqualTo("tvg:dup")
+        assertThat(result.channels.map { it.streamId }.toSet()).hasSize(2)
+    }
+
+    @Test
+    fun `identical entries listed twice are both kept`() {
+        val playlist = """
+            #EXTM3U
+            #EXTINF:-1 group-title="A",Same Channel
+            http://example.com/same.m3u8
+            #EXTINF:-1 group-title="B",Same Channel
+            http://example.com/same.m3u8
+        """.trimIndent()
+
+        val result = M3uParser.parse(playlist, sourceId = 1)
+
+        assertThat(result.channels).hasSize(2)
+        assertThat(result.channels.map { it.streamId }.toSet()).hasSize(2)
     }
 
     @Test

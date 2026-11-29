@@ -18,7 +18,6 @@ import app.opentv.data.model.Programme
 import app.opentv.data.model.Source
 import app.opentv.data.model.StreamKind
 import app.opentv.data.parser.ChannelNameNormalizer
-import app.opentv.data.repo.distinctByQuality
 import app.opentv.R
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -179,7 +178,7 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
         /** Every programme for this channel inside the guide window, start-ordered. */
         val programmes: List<Programme>,
     ) {
-        val key: Any get() = if (primary.groupKey.isEmpty()) primary.id else primary.groupKey
+        val key: Any get() = primary.id
     }
 
     /**
@@ -383,20 +382,13 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
         // in ready-made, rather than regrouping the whole EPG on every category tap. Grouping is
         // kept out of SQL because the programme query cannot take a channel-id list without
         // hitting SQLite's bound-variable cap, and quality-variant folding is pure list work.
-        val groups = LinkedHashMap<Any, MutableList<Channel>>()
-        for (channel in channels) {
-            val key: Any = channel.groupKey.ifEmpty { channel.id }
-            groups.getOrPut(key) { mutableListOf() } += channel
-        }
-
-        val total = groups.size.coerceAtLeast(1)
+        // Every channel is its own row: nothing is folded or dropped as a "duplicate". The
+        // in-player quality switch still finds sibling variants through the repository.
+        val total = channels.size.coerceAtLeast(1)
         var built = 0
-        return groups.values.map { group ->
-            group.sortByDescending { it.qualityRank }
-            // Only genuinely different qualities are switchable; identical-quality dupes
-            // (same stream in two categories) collapse to one, so no false "2 qualities".
-            val variants = distinctByQuality(group)
-            val primary = variants.first()
+        return channels.map { channel ->
+            val variants = listOf(channel)
+            val primary = channel
 
             // Walk every variant's guide-id candidates (override → provider → matched)
             // and use the first that actually has programmes. An id that never lights up
