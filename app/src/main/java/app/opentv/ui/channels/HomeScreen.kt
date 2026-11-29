@@ -125,11 +125,14 @@ fun HomeScreen(
     val graph = remember { ServiceLocator.get(context) }
     val isPhone = LocalLayoutClass.current == LayoutClass.PHONE
     LaunchedEffect(isPhone) { viewModel.setCompactGuide(isPhone) }
-    // Phones open Live on the channels you actually watch (once per screen; a tap elsewhere sticks).
-    var openedOnRecents by rememberSaveable { mutableStateOf(false) }
+    // Xutos phones always show every channel: no recents/favourites/category filter, no search
+    // query, and no "my categories" narrowing (there is no control left to change them).
     LaunchedEffect(isPhone) {
-        if (isPhone && !openedOnRecents && graph.settings.recentChannels.value.isNotEmpty()) viewModel.selectRecents()
-        openedOnRecents = true
+        if (isPhone) {
+            viewModel.selectSource(null)
+            viewModel.search("")
+            if (graph.settings.shownCategories.value.isNotEmpty()) viewModel.setShownCategories(emptySet())
+        }
     }
     val settings = remember { graph.settings }
     val previewEnabled by settings.guidePreviewVideo.collectAsState()
@@ -333,39 +336,15 @@ fun HomeScreen(
     }
 
     if (isPhone) {
-        PhoneLiveLayout(
-            rows = rows,
-            sources = sources,
-            selectedSource = selectedSource,
-            categories = categories,
-            allCategories = allCategories,
-            shownCategories = shownCategories,
-            onSetShownCategories = viewModel::setShownCategories,
-            categoryCounts = categoryCounts,
-            sort = channelSort,
-            onSort = viewModel::setChannelSort,
-            selectedCategory = selectedCategory,
-            favouritesOnly = favouritesOnly,
-            recentsOnly = recentsOnly,
-            onSelectSource = viewModel::selectSource,
-            onSelectRecents = viewModel::selectRecents,
-            onSelectFavourites = viewModel::selectFavourites,
-            onSelectCategory = viewModel::selectCategory,
-            onQuery = viewModel::search,
-            emptyContent = emptyContent,
-            layout = phoneLayout,
-            onLayout = settings::setPhoneLiveLayout,
-            listContent = {
-                PhoneGuideChannelList(rows, nowMillis, viewModel,
-                    onPlay = { requestLive(it.primary) }, onDetails = { channelMenu = it },
-                    onFavourite = viewModel::toggleFavourite)
-            },
-            guideContent = {
-                PhoneTouchGuide(rows, nowMillis, viewModel,
-                    onPlay = { requestLive(it.primary) },
-                    onProgramme = { row, programme -> recordTarget = row to programme })
-            },
-        )
+        // Xutos: no filters, no search, no list/guide toggle — every channel, as a 2-column grid.
+        Box(Modifier.fillMaxSize()) {
+            if (rows.isEmpty()) emptyContent()
+            else PhoneChannelGrid(
+                rows = rows,
+                onPlay = { requestLive(it.primary) },
+                onDetails = { channelMenu = it },
+            )
+        }
     } else Row(Modifier.fillMaxSize()) {
 
         // ---- Category rail -----------------------------------------------------------------
