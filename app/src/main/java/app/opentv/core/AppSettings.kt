@@ -250,11 +250,28 @@ class AppSettings private constructor(context: Context) {
     private val _liveEnabled = MutableStateFlow(prefs.getBoolean(KEY_CONTENT_LIVE, true))
     val liveEnabled: StateFlow<Boolean> = _liveEnabled.asStateFlow()
 
-    private val _moviesEnabled = MutableStateFlow(prefs.getBoolean(KEY_CONTENT_MOVIES, true))
+    private val _moviesEnabled = MutableStateFlow(prefs.getBoolean(KEY_CONTENT_MOVIES, false))
     val moviesEnabled: StateFlow<Boolean> = _moviesEnabled.asStateFlow()
 
-    private val _seriesEnabled = MutableStateFlow(prefs.getBoolean(KEY_CONTENT_SERIES, true))
+    private val _seriesEnabled = MutableStateFlow(prefs.getBoolean(KEY_CONTENT_SERIES, false))
     val seriesEnabled: StateFlow<Boolean> = _seriesEnabled.asStateFlow()
+
+    /** Xutos is live-TV first: the Recordings and Downloads tabs are off unless switched on. */
+    private val _recordingsEnabled = MutableStateFlow(prefs.getBoolean(KEY_CONTENT_RECORDINGS, false))
+    val recordingsEnabled: StateFlow<Boolean> = _recordingsEnabled.asStateFlow()
+
+    private val _downloadsEnabled = MutableStateFlow(prefs.getBoolean(KEY_CONTENT_DOWNLOADS, false))
+    val downloadsEnabled: StateFlow<Boolean> = _downloadsEnabled.asStateFlow()
+
+    fun setRecordingsEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_CONTENT_RECORDINGS, enabled).apply()
+        _recordingsEnabled.value = enabled
+    }
+
+    fun setDownloadsEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_CONTENT_DOWNLOADS, enabled).apply()
+        _downloadsEnabled.value = enabled
+    }
 
     fun setLiveEnabled(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_CONTENT_LIVE, enabled).apply()
@@ -533,6 +550,8 @@ class AppSettings private constructor(context: Context) {
         private const val KEY_CONTENT_LIVE = "content_live"
         private const val KEY_CONTENT_MOVIES = "content_movies"
         private const val KEY_CONTENT_SERIES = "content_series"
+        private const val KEY_CONTENT_RECORDINGS = "content_recordings"
+        private const val KEY_CONTENT_DOWNLOADS = "content_downloads"
         private const val KEY_LAST_CHANNEL = "last_channel_id"
         private const val KEY_RESIZE_MODE = "player_resize_mode"
         private const val KEY_LANGUAGE = "language_tag"

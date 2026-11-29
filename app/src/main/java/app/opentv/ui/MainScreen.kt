@@ -5,7 +5,6 @@
  */
 package app.opentv.ui
 
-import androidx.compose.ui.unit.sp
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
 import app.opentv.R
@@ -126,15 +125,21 @@ fun MainScreen(
     val liveEnabled by settings.liveEnabled.collectAsState()
     val moviesEnabled by settings.moviesEnabled.collectAsState()
     val seriesEnabled by settings.seriesEnabled.collectAsState()
-    val visibleTabs = remember(liveEnabled, moviesEnabled, seriesEnabled) {
+    val recordingsEnabled by settings.recordingsEnabled.collectAsState()
+    val downloadsEnabled by settings.downloadsEnabled.collectAsState()
+    val visibleTabs = remember(liveEnabled, moviesEnabled, seriesEnabled, recordingsEnabled, downloadsEnabled) {
         buildList {
             if (liveEnabled) add(Tab.LIVE)
             if (moviesEnabled) add(Tab.MOVIES)
             if (seriesEnabled) add(Tab.SHOWS)
-            add(Tab.RECORDINGS)
-            add(Tab.DOWNLOADS)
+            if (recordingsEnabled) add(Tab.RECORDINGS)
+            if (downloadsEnabled) add(Tab.DOWNLOADS)
+            // Never an empty shell: with everything switched off, Live TV stays.
+            if (isEmpty()) add(Tab.LIVE)
         }
     }
+    // A single section needs no tab bar at all.
+    val showTabs = visibleTabs.size > 1
     // The default/home tab is the first visible one — Live TV normally, otherwise the first type
     // still switched on (or Recordings if none are).
     val homeTab = visibleTabs.first()
@@ -221,7 +226,7 @@ fun MainScreen(
         // including either rail, content and bottom navigation (not just the background).
         Row(Modifier.fillMaxSize()) {
             if (landscape) {
-                PhoneLandscapeRail(visibleTabs, tab, { tab = it }, isSyncing, onRefresh,
+                PhoneLandscapeRail(if (showTabs) visibleTabs else emptyList(), tab, { tab = it }, isSyncing, onRefresh,
                     scopedSearch, onOpenSettings, onOpenProfiles, activeProfileName)
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
@@ -235,7 +240,7 @@ fun MainScreen(
                 )
                 Box(Modifier.weight(1f).fillMaxWidth()) { content() }
                 StatusBar()
-                if (!landscape) NavigationBar {
+                if (!landscape && showTabs) NavigationBar {
                     visibleTabs.forEach { t ->
                         NavigationBarItem(
                             selected = tab == t,
@@ -264,7 +269,7 @@ fun MainScreen(
     Column(Modifier.fillMaxSize()) {
       Row(Modifier.weight(1f).fillMaxWidth()) {
         NavRail(
-            tabs = visibleTabs,
+            tabs = if (showTabs) visibleTabs else emptyList(),
             current = tab,
             onSelect = { tab = it },
             onOpenSearch = { onOpenSearch("all") },
@@ -522,19 +527,11 @@ private fun RailItem(
 private fun Wordmark(modifier: Modifier = Modifier) {
     Column(modifier) {
         Text(
-            "OpenTV",
+            "Xutos",
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.ExtraBold,
             maxLines = 1,
-        )
-        Text(
-            "MOBILE",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            letterSpacing = 3.sp,
-            maxLines = 1,
-            modifier = Modifier.padding(start = 2.dp),
         )
     }
 }

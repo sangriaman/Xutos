@@ -134,6 +134,10 @@ interface ChannelDao {
     @Query("UPDATE channels SET hidden = :hidden WHERE id = :id")
     suspend fun setHidden(id: Long, hidden: Boolean)
 
+    /** Bulk hide/show for multi-select. Callers chunk [ids] under SQLite's bound-variable cap. */
+    @Query("UPDATE channels SET hidden = :hidden WHERE id IN (:ids)")
+    suspend fun setHiddenMany(ids: List<Long>, hidden: Boolean)
+
     @Query("UPDATE channels SET customName = :name WHERE id = :id")
     suspend fun setCustomName(id: Long, name: String?)
 

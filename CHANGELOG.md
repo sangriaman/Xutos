@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.3
+
+- **Xutos em todo o lado** — o nome substitui "OpenTV Mobile" nos textos da app e no topo do ecrã.
+- **Ocultar vários canais de uma vez** — em Definições → Canais, toque em "Selecionar" (ou mantenha
+  premido um canal), escolha vários e carregue em "Ocultar" ou "Mostrar". O gestor de canais passa a
+  existir também no telemóvel.
+- **Só TV em direto** — filmes, séries, gravações e transferências vêm desligados; podem ser ligados
+  em Definições → Conteúdo. Com uma só secção, a barra de separadores desaparece.
+
 ## 1.1.2
 
 - **Nome da app** — instalada, a app chama-se Xutos em todas as línguas.
