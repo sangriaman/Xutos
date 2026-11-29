@@ -586,6 +586,13 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Multi-select: hide or show every variant of every given row in one go. */
+    fun setRowsHidden(rows: Collection<Row>, hidden: Boolean) {
+        val ids = rows.flatMap { row -> row.variants.map { it.id } }
+        if (ids.isEmpty()) return
+        viewModelScope.launch { graph.catalogRepository.setChannelsHidden(ids, hidden) }
+    }
+
     fun toggleFavourite(row: Row) {
         viewModelScope.launch {
             // Favouriting the row favourites the logical channel: every variant follows,

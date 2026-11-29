@@ -7,7 +7,11 @@ package app.opentv.ui.channels
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +30,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -58,6 +67,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.opentv.R
 import app.opentv.data.model.shownName
 import app.opentv.ui.ChannelsViewModel
+import app.opentv.ui.LayoutClass
+import app.opentv.ui.LocalLayoutClass
 import app.opentv.ui.settings.ScreenHeader
 import app.opentv.ui.settings.screenPadding
 import coil.compose.AsyncImage
@@ -103,7 +114,122 @@ fun ChannelManagerScreen(
         runCatching { railFocusRequester.requestFocus() }.isSuccess
     }
 
-    BackHandler { onBack() }
+    // Multi-select: pick several channels and hide (or show) them in one go. Keyed by row key so a
+    // selection survives the list re-emitting after a write.
+    var selecting by remember { mutableStateOf(false) }
+    var selectedKeys by remember { mutableStateOf(setOf<Any>()) }
+    val clearSelection = { selecting = false; selectedKeys = emptySet() }
+    LaunchedEffect(selectedCategory, selectedSource, searchMode) { clearSelection() }
+
+    val visibleRows = if (searchMode) searchResults else browseRows
+    val toggleSelected: (ChannelsViewModel.Row) -> Unit = { row ->
+        selectedKeys = if (row.key in selectedKeys) selectedKeys - row.key else selectedKeys + row.key
+    }
+    val startSelecting: (ChannelsViewModel.Row) -> Unit = { row ->
+        selecting = true
+        selectedKeys = selectedKeys + row.key
+    }
+    val applyHidden: (Boolean) -> Unit = { hidden ->
+        viewModel.setRowsHidden(visibleRows.filter { it.key in selectedKeys }, hidden)
+        clearSelection()
+    }
+    val selection = Selection(
+        active = selecting,
+        selectedKeys = selectedKeys,
+        onToggle = toggleSelected,
+        onLongPress = startSelecting,
+    )
+    val selectionBar: @Composable () -> Unit = {
+        SelectionBar(
+            selecting = selecting,
+            count = selectedKeys.size,
+            hasRows = visibleRows.isNotEmpty(),
+            onStart = { selecting = true },
+            onSelectAll = { selectedKeys = visibleRows.map { it.key }.toSet() },
+            onHide = { applyHidden(true) },
+            onShow = { applyHidden(false) },
+            onCancel = clearSelection,
+        )
+    }
+
+    // Back leaves selection first, then the screen.
+    BackHandler { if (selecting) clearSelection() else onBack() }
+
+    // Phones get a single column: the categories as a horizontal strip of chips above the list,
+    // instead of a 280dp rail that would leave the channels no room in portrait.
+    if (LocalLayoutClass.current == LayoutClass.PHONE) {
+        LaunchedEffect(categoryGroups, searchMode) {
+            if (!searchMode && selectedCategory == null && categoryGroups.isNotEmpty()) {
+                viewModel.selectManagerCategory(categoryGroups.first().key)
+            }
+        }
+        Column(Modifier.fillMaxSize().screenPadding()) {
+            ScreenHeader(stringResource(R.string.channels_manager_title), onBack = onBack)
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilterChip(
+                    selected = searchMode,
+                    onClick = { searchMode = true },
+                    label = { Text(stringResource(R.string.nav_search)) },
+                )
+                if (sources.size > 1) {
+                    FilterChip(
+                        selected = !searchMode && selectedSource == null,
+                        onClick = { searchMode = false; viewModel.selectManagerSource(null) },
+                        label = { Text(stringResource(R.string.channels_manager_all_sources)) },
+                    )
+                    sources.forEach { source ->
+                        FilterChip(
+                            selected = !searchMode && selectedSource == source.id,
+                            onClick = { searchMode = false; viewModel.selectManagerSource(source.id) },
+                            label = { Text(source.name) },
+                        )
+                    }
+                }
+                categoryGroups.forEach { group ->
+                    FilterChip(
+                        selected = !searchMode && selectedCategory == group.key,
+                        onClick = { searchMode = false; viewModel.selectManagerCategory(group.key) },
+                        label = { Text(group.label, maxLines = 1) },
+                    )
+                }
+            }
+            if (searchMode) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it.take(40) },
+                    singleLine = true,
+                    placeholder = { Text(stringResource(R.string.channels_manager_search_hint)) },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                )
+            }
+            selectionBar()
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                when {
+                    searchMode && query.trim().length < 2 -> Hint(stringResource(R.string.common_keep_typing))
+                    searchMode && searchResults.isEmpty() -> Hint(stringResource(R.string.channels_manager_no_match, query))
+                    !searchMode && categoryGroups.isEmpty() -> Hint(stringResource(R.string.channels_manager_no_channels))
+                    !searchMode && browseRows.isEmpty() -> Hint(stringResource(R.string.channels_manager_empty_category))
+                    else -> LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(visibleRows, key = { it.key }) { row ->
+                            val hidden = row.variants.all { it.hidden }
+                            ManagerRow(
+                                row = row,
+                                hidden = hidden,
+                                onToggleHidden = { viewModel.setRowHidden(row, !hidden) },
+                                onToggleFavourite = { viewModel.toggleFavourite(row) },
+                                selection = selection,
+                                touch = true,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
 
     // Open on the first category so channels show straight away — the whole complaint was that the
     // manager never displayed any. Re-runs when the category set changes (e.g. after switching
@@ -189,6 +315,7 @@ fun ChannelManagerScreen(
                     .fillMaxHeight()
                     .padding(horizontal = 24.dp, vertical = 12.dp),
             ) {
+                selectionBar()
                 if (searchMode) {
                     SearchPane(
                         query = query,
@@ -199,6 +326,7 @@ fun ChannelManagerScreen(
                         onClear = { query = "" },
                         onToggleHidden = { row, hidden -> viewModel.setRowHidden(row, !hidden) },
                         onToggleFavourite = { viewModel.toggleFavourite(it) },
+                        selection = selection,
                     )
                 } else {
                     BrowsePane(
@@ -208,6 +336,7 @@ fun ChannelManagerScreen(
                         onExitLeft = onExitLeftToRail,
                         onToggleHidden = { row, hidden -> viewModel.setRowHidden(row, !hidden) },
                         onToggleFavourite = { viewModel.toggleFavourite(it) },
+                        selection = selection,
                     )
                 }
             }
@@ -226,6 +355,7 @@ private fun SearchPane(
     onClear: () -> Unit,
     onToggleHidden: (ChannelsViewModel.Row, Boolean) -> Unit,
     onToggleFavourite: (ChannelsViewModel.Row) -> Unit,
+    selection: Selection,
 ) {
     Row(Modifier.fillMaxSize()) {
         OnScreenKeyboard(onKey = onKey, onSpace = onSpace, onBackspace = onBackspace, onClear = onClear)
@@ -243,6 +373,7 @@ private fun SearchPane(
                             hidden = hidden,
                             onToggleHidden = { onToggleHidden(row, hidden) },
                             onToggleFavourite = { onToggleFavourite(row) },
+                            selection = selection,
                         )
                     }
                 }
@@ -260,6 +391,7 @@ private fun BrowsePane(
     onExitLeft: () -> Boolean,
     onToggleHidden: (ChannelsViewModel.Row, Boolean) -> Unit,
     onToggleFavourite: (ChannelsViewModel.Row) -> Unit,
+    selection: Selection,
 ) {
     when {
         !hasCategories -> Hint(stringResource(R.string.channels_manager_no_channels))
@@ -276,6 +408,7 @@ private fun BrowsePane(
                     hidden = hidden,
                     onToggleHidden = { onToggleHidden(row, hidden) },
                     onToggleFavourite = { onToggleFavourite(row) },
+                    selection = selection,
                     // LEFT from the row's leftmost control (the star) hops back to the category
                     // rail; from the switch it first steps left to the star, as usual.
                     leftEdgeModifier = Modifier.onPreviewKeyEvent { e ->
@@ -340,23 +473,41 @@ private fun Hint(text: String) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ManagerRow(
     row: ChannelsViewModel.Row,
     hidden: Boolean,
     onToggleHidden: () -> Unit,
     onToggleFavourite: () -> Unit,
+    selection: Selection,
     leftEdgeModifier: Modifier = Modifier,
+    /** Touch layout: long-press a row to start selecting. */
+    touch: Boolean = false,
 ) {
     val alpha = if (hidden) 0.5f else 1f
+    val isSelected = row.key in selection.selectedKeys
+    // On touch, or while selecting on TV, the whole row is the tap target (OK on a remote toggles).
+    val rowClick = if (touch || selection.active) Modifier.combinedClickable(
+        onClick = { if (selection.active) selection.onToggle(row) },
+        onLongClick = { if (selection.active) selection.onToggle(row) else selection.onLongPress(row) },
+    ) else Modifier
     Row(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surface)
+            .background(
+                if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surface,
+            )
+            .then(rowClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (selection.active) {
+            Checkbox(checked = isSelected, onCheckedChange = { selection.onToggle(row) })
+            Spacer(Modifier.width(4.dp))
+        }
         AsyncImage(
             model = row.primary.logoUrl,
             contentDescription = null,
@@ -379,6 +530,8 @@ private fun ManagerRow(
             )
         }
 
+        if (selection.active) return@Row
+
         // The star is the row's leftmost focusable, so it carries the LEFT-to-rail handler.
         IconButton(onClick = onToggleFavourite, modifier = leftEdgeModifier) {
             Icon(
@@ -391,6 +544,53 @@ private fun ManagerRow(
             Text(stringResource(R.string.channels_show), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             // Checked = visible; off = hidden. Reads the natural way: switch it off to hide.
             Switch(checked = !hidden, onCheckedChange = { onToggleHidden() })
+        }
+    }
+}
+
+/** What a row needs to take part in multi-select. */
+private class Selection(
+    val active: Boolean,
+    val selectedKeys: Set<Any>,
+    val onToggle: (ChannelsViewModel.Row) -> Unit,
+    val onLongPress: (ChannelsViewModel.Row) -> Unit,
+)
+
+/** "Select" when idle; while selecting, the count plus All / Hide / Show / Cancel. */
+@Composable
+private fun SelectionBar(
+    selecting: Boolean,
+    count: Int,
+    hasRows: Boolean,
+    onStart: () -> Unit,
+    onSelectAll: () -> Unit,
+    onHide: () -> Unit,
+    onShow: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    if (!hasRows) return
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (!selecting) {
+            OutlinedButton(onClick = onStart) { Text(stringResource(R.string.xutos_select)) }
+            Text(
+                stringResource(R.string.xutos_select_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            Text(
+                stringResource(R.string.xutos_selected_count, count),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
+            TextButton(onClick = onSelectAll) { Text(stringResource(R.string.xutos_select_all)) }
+            Button(onClick = onHide, enabled = count > 0) { Text(stringResource(R.string.xutos_hide_selected)) }
+            OutlinedButton(onClick = onShow, enabled = count > 0) { Text(stringResource(R.string.xutos_show_selected)) }
+            TextButton(onClick = onCancel) { Text(stringResource(R.string.xutos_cancel_selection)) }
         }
     }
 }

@@ -440,7 +440,7 @@
     <string name="about_donate_paypal">PayPal で寄付</string>
     <string name="about_kofi">Ko-fi でコーヒーをおごる</string>
     <string name="about_sponsor_github">GitHub Sponsors</string>
-    <string name="about_support_body">OpenTV Mobile は無料で、これからもずっと無料です。制限される機能はありません。役に立ったと感じて応援したいと思ったら、Ko-fi でコーヒーを一杯おごっていただけると Android 版の開発を続ける力になります。OpenTV をベースにしているので、オリジナルの作者へのリンクもここに載せています。</string>
+    <string name="about_support_body">Xutos は無料で、これからもずっと無料です。制限される機能はありません。役に立ったと感じて応援したいと思ったら、Ko-fi でコーヒーを一杯おごっていただけると Android 版の開発を続ける力になります。OpenTV をベースにしているので、オリジナルの作者へのリンクもここに載せています。</string>
     <string name="about_support_original">OpenTV のオリジナル作者を支援</string>
     <string name="common_edit">編集</string>
     <string name="dl_delete">削除</string>
@@ -502,7 +502,7 @@
     <string name="exit_body">ホーム画面に戻ります。</string>
     <string name="exit_cancel">キャンセル</string>
     <string name="exit_confirm">終了</string>
-    <string name="exit_title">OpenTV Mobile を終了しますか？</string>
+    <string name="exit_title">Xutos を終了しますか？</string>
     <string name="msg_building_guide">番組表を作成中…</string>
     <string name="msg_building_guide_short">番組表を作成中…</string>
     <string name="msg_channels_no_guide">チャンネルの準備ができました。一致する番組表データがまだありません。番組表の設定から無料の番組表を追加してください。</string>

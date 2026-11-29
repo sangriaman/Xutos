@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings added in the Xutos fork. Translated to Portuguese; other locales fall back to English. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="xutos_content_recordings_subtitle">Recorded programmes.</string>
+    <string name="xutos_content_downloads_subtitle">Films and episodes saved for offline.</string>
+    <string name="xutos_select">Select</string>
+    <string name="xutos_selected_count">%1$d selected</string>
+    <string name="xutos_select_all">All</string>
+    <string name="xutos_hide_selected">Hide</string>
+    <string name="xutos_show_selected">Show</string>
+    <string name="xutos_cancel_selection">Cancel</string>
+    <string name="xutos_select_hint">Tap channels to select them, or long-press a channel.</string>
+</resources>
