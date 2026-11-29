@@ -3,6 +3,8 @@ name: Release
 on:
   push:
     tags: ['v*']
+    # Xutos: a merge to main that raises versionName publishes v<versionName> by itself.
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -16,16 +18,42 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Which release this run is. A tag push publishes that tag; a push to main publishes
+      # v<versionName> unless that tag already exists (then the whole run is skipped).
+      - name: Decide version
+        id: ver
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "tag=candidate-${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+            echo "publish=false" >> "$GITHUB_OUTPUT"; echo "skip=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+            echo "publish=true" >> "$GITHUB_OUTPUT"; echo "skip=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          VERSION=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -1)
+          TAG="v${VERSION}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/${TAG}" >/dev/null 2>&1; then
+            echo "${TAG} already released — nothing to do."
+            echo "publish=false" >> "$GITHUB_OUTPUT"; echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"; echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Set up JDK 17
+        if: steps.ver.outputs.skip != 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Set up Gradle
+        if: steps.ver.outputs.skip != 'true'
         uses: gradle/actions/setup-gradle@v4
 
       - name: Require signing secrets and decode keystore
+        if: steps.ver.outputs.skip != 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -44,9 +72,11 @@ jobs:
           echo "KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
 
       - name: Unit tests
+        if: steps.ver.outputs.skip != 'true'
         run: ./gradlew test
 
       - name: Assemble release APK
+        if: steps.ver.outputs.skip != 'true'
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -56,9 +86,10 @@ jobs:
       # A stable asset name matters: the install page and the /apk short link both look for
       # a file ending in .apk, and a predictable name keeps direct links working.
       - name: Name the artifact
+        if: steps.ver.outputs.skip != 'true'
         id: artifact
         run: |
-          TAG="${GITHUB_REF_NAME}"
+          TAG="${{ steps.ver.outputs.tag }}"
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
             TAG="candidate-${GITHUB_RUN_NUMBER}"
           fi
@@ -74,7 +105,7 @@ jobs:
           echo "signed=yes" >> "$GITHUB_OUTPUT"
 
       - name: Upload signed candidate APK
-        if: github.event_name == 'workflow_dispatch'
+        if: steps.ver.outputs.skip != 'true' && (github.event_name == 'workflow_dispatch')
         uses: actions/upload-artifact@v4
         with:
           name: Xutos-signed-candidate
@@ -82,9 +113,9 @@ jobs:
           if-no-files-found: error
 
       - name: Release notes from CHANGELOG
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        if: steps.ver.outputs.publish == 'true'
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${{ steps.ver.outputs.tag }}"; VERSION="${VERSION#v}"
           awk -v v="$VERSION" '$0 ~ ("^## " v "([^0-9]|$)"){f=1;next} /^## /{f=0} f{print}' CHANGELOG.md > release-notes.md
           if [ ! -s release-notes.md ]; then echo "See the changelog for what is new in this release." > release-notes.md; fi
           {
@@ -94,9 +125,11 @@ jobs:
           } >> release-notes.md
 
       - name: Publish release
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        if: steps.ver.outputs.publish == 'true'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           files: dist/*.apk
           generate_release_notes: false
           body_path: release-notes.md
