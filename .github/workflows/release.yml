@@ -3,6 +3,8 @@ name: Release
 on:
   push:
     tags: ['v*']
+    # Pushing the 'release' branch publishes v<versionName> (tag and release created here).
+    branches: [release]
   workflow_dispatch:
 
 permissions:
@@ -59,6 +61,9 @@ jobs:
         id: artifact
         run: |
           TAG="${GITHUB_REF_NAME}"
+          if [ "$GITHUB_REF" = "refs/heads/release" ]; then
+            TAG="v$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -1)"
+          fi
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
             TAG="candidate-${GITHUB_RUN_NUMBER}"
           fi
@@ -72,6 +77,7 @@ jobs:
           cp "$SOURCE" "dist/opentv-mobile.apk"
           echo "path=dist/opentv-mobile-${TAG}.apk" >> "$GITHUB_OUTPUT"
           echo "signed=yes" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
       - name: Upload signed candidate APK
         if: github.event_name == 'workflow_dispatch'
@@ -82,9 +88,9 @@ jobs:
           if-no-files-found: error
 
       - name: Release notes from CHANGELOG
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/release')
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${{ steps.artifact.outputs.tag }}"; VERSION="${VERSION#v}"
           awk -v v="$VERSION" '$0 ~ ("^## " v "([^0-9]|$)"){f=1;next} /^## /{f=0} f{print}' CHANGELOG.md > release-notes.md
           if [ ! -s release-notes.md ]; then echo "See the changelog for what is new in this release." > release-notes.md; fi
           {
@@ -94,9 +100,11 @@ jobs:
           } >> release-notes.md
 
       - name: Publish release
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/release')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.artifact.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           files: dist/*.apk
           generate_release_notes: false
           body_path: release-notes.md
