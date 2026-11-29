@@ -20,12 +20,12 @@ git push origin v1.1.0
 ```
 
 `.github/workflows/release.yml` publishes only on a push whose ref starts with `refs/tags/v`.
-Tagged releases retain both asset names: `opentv-mobile-v1.1.0.apk` (for this version) and
-`opentv-mobile.apk` (the stable download name). Release notes come from the matching changelog section.
+Tagged releases retain both asset names: `Xutos-v1.1.0.apk` (for this version) and
+`Xutos.apk` (the stable download name). Release notes come from the matching changelog section.
 
 Running **Release → Run workflow** manually builds a signed candidate and uploads the
-`opentv-mobile-signed-candidate` workflow artifact, containing `opentv-mobile-candidate-<run>.apk`
-and `opentv-mobile.apk`. It does not create a tag or publish a GitHub release, even when run on a tag.
+`Xutos-signed-candidate` workflow artifact, containing `Xutos-candidate-<run>.apk`
+and `Xutos.apk`. It does not create a tag or publish a GitHub release, even when run on a tag.
 The separate Build workflow produces debug artifacts, not production releases.
 
 ## Signing
