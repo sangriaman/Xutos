@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+- **Novo ícone** — bola de futebol sobre relva verde.
+- **Todos os canais** — a lista deixa de juntar ou descartar canais considerados repetidos; canais M3U
+  com o mesmo `tvg-id` passam todos a ser importados, e o nome mostra o país e a qualidade.
+
 ## 1.1.0
 
 - **Local M3U playlists** — import and re-import IPTV files through the document picker, keep a
