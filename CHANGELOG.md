@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.7
+
+- **Sem gravações** — saem as opções de gravar do menu do canal, a entrada Gravações nas Definições e o
+  separador Gravações. O menu do canal passa a ter Favorito e Ocultar canal.
+
 ## 1.1.6
 
 - **Leitor mais simples** — na barra de baixo ficam só **Anterior**, **Seguinte** e **Destacar**

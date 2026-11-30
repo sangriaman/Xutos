@@ -141,13 +141,6 @@ fun AppSettingsScreen(onBack: () -> Unit) {
                 onRefresh = onRefreshContent,
             )
             ContentToggleRow(
-                title = stringResource(R.string.nav_recordings),
-                subtitle = stringResource(R.string.xutos_content_recordings_subtitle),
-                checked = recordingsEnabled,
-                onToggle = settings::setRecordingsEnabled,
-                onRefresh = null,
-            )
-            ContentToggleRow(
                 title = stringResource(R.string.nav_downloads),
                 subtitle = stringResource(R.string.xutos_content_downloads_subtitle),
                 checked = downloadsEnabled,
