@@ -799,46 +799,14 @@ fun HomeScreen(
                             }
                         }
                     }
-                    if (recordingThis != null) {
-                        RecordActionRow(stringResource(R.string.rec_stop_recording), primary = true) {
-                            graph.recordingEngine.stop(recordingThis.id)
-                            Toast.makeText(context, context.getString(R.string.rec_recording_stopped), Toast.LENGTH_SHORT).show()
-                            channelMenu = null
-                        }
-                    } else {
-                        RecordActionRow(stringResource(R.string.guide_record_now_playing), primary = true) {
-                            recordScope.launch { graph.recordingEngine.startChannel(channel, nowProg) }
-                            Toast.makeText(context, context.getString(R.string.rec_recording_started_see_tab, channel.shownName), Toast.LENGTH_LONG).show()
-                            promptBackgroundIfNeeded()
-                            channelMenu = null
-                        }
-                    }
-                    if (nowProg != null) {
-                        RecordActionRow(stringResource(R.string.rec_record_series_named, nowProg.title)) {
-                            recordScope.launch {
-                                graph.recordingEngine.recordSeries(channel, nowProg, menuRow.programmes)
-                            }
-                            Toast.makeText(context, context.getString(R.string.rec_series_recording_set, nowProg.title), Toast.LENGTH_LONG).show()
-                            promptBackgroundIfNeeded()
-                            channelMenu = null
-                        }
-                    }
-                    if (upcoming.isNotEmpty()) {
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            stringResource(R.string.guide_later_header),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                        )
-                        upcoming.forEach { programme ->
-                            RecordActionRow("${formatTime(programme.startUtcMillis)}   ${programme.title}") {
-                                // Open the programme dialog so the choice is record, remind or auto-switch —
-                                // not a surprise one-tap recording.
-                                channelMenu = null
-                                recordTarget = menuRow to programme
-                            }
-                        }
+                    // Xutos has no recording: the menu offers favourite and hide instead.
+                    RecordActionRow(
+                        stringResource(
+                            if (menuRow.primary.favourite) R.string.common_remove_favourite else R.string.common_favourite,
+                        ),
+                    ) {
+                        viewModel.toggleFavourite(menuRow)
+                        channelMenu = null
                     }
                     if (isPhone) {
                         RecordActionRow(stringResource(R.string.phone_hide_channel)) {

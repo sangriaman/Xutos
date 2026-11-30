@@ -132,7 +132,7 @@ fun MainScreen(
             if (liveEnabled) add(Tab.LIVE)
             if (moviesEnabled) add(Tab.MOVIES)
             if (seriesEnabled) add(Tab.SHOWS)
-            if (recordingsEnabled) add(Tab.RECORDINGS)
+            // Xutos has no recording, so there is no Recordings tab.
             if (downloadsEnabled) add(Tab.DOWNLOADS)
             // Never an empty shell: with everything switched off, Live TV stays.
             if (isEmpty()) add(Tab.LIVE)
