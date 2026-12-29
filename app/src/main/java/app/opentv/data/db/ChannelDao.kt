@@ -128,6 +128,10 @@ interface ChannelDao {
     @Query("SELECT COUNT(*) FROM channels WHERE hidden = 0")
     fun observeVisibleCount(): Flow<Int>
 
+    /** Every channel on disk, hidden or not — tells "all hidden" apart from "nothing loaded". */
+    @Query("SELECT COUNT(*) FROM channels")
+    fun observeTotalCount(): Flow<Int>
+
     @Query("UPDATE channels SET favourite = :favourite WHERE id = :id")
     suspend fun setFavourite(id: Long, favourite: Boolean)
 
@@ -201,7 +205,9 @@ interface ChannelDao {
         val merged = incoming.map { channel ->
             val previous = existing[channel.streamId] ?: urlFallback[channel.streamUrl]
             if (previous == null) {
-                channel.copy(lastSeenMillis = syncStamp)
+                // Xutos: a channel the provider adds starts hidden — you pick what to show in
+                // Settings → Channels. Channels you already show or hide keep that choice.
+                channel.copy(lastSeenMillis = syncStamp, hidden = true)
             } else {
                 channel.copy(
                     id = previous.id,

@@ -11,4 +11,6 @@
     <string name="xutos_select_hint">Toque nos canais para os selecionar, ou mantenha premido um canal.</string>
     <string name="xutos_previous_channel">Anterior</string>
     <string name="xutos_next_channel">Seguinte</string>
+    <string name="xutos_all_hidden_title">Escolha os seus canais</string>
+    <string name="xutos_all_hidden_body">Os canais começam todos ocultos. Vá a Definições → Canais, selecione os que quer ver e carregue em Mostrar.</string>
 </resources>
