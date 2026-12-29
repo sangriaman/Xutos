@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.8
+
+- **Canais novos começam ocultos** — escolha os que quer ver em Definições → Canais (Selecionar →
+  Todos → Mostrar). Os canais que já mostrava continuam visíveis. Com todos ocultos, o ecrã de TV em
+  direto diz onde os escolher, em vez de parecer que falhou o carregamento.
+
 ## 1.1.7
 
 - **Sem gravações** — saem as opções de gravar do menu do canal, a entrada Gravações nas Definições e o

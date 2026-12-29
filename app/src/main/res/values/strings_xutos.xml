@@ -12,4 +12,6 @@
     <string name="xutos_select_hint">Tap channels to select them, or long-press a channel.</string>
     <string name="xutos_previous_channel">Previous</string>
     <string name="xutos_next_channel">Next</string>
+    <string name="xutos_all_hidden_title">Pick your channels</string>
+    <string name="xutos_all_hidden_body">All channels start hidden. Go to Settings → Channels, select the ones you want and press Show.</string>
 </resources>

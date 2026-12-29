@@ -156,6 +156,7 @@ fun HomeScreen(
     // Tri-state: null = still checking the catalogue, true = channels on disk, false = confirmed
     // empty. Drives the choice between the loading spinner and a recoverable error below.
     val channelsPresent by viewModel.channelsPresent.collectAsState()
+    val channelsOnDisk by viewModel.channelsOnDisk.collectAsState()
 
     // Two separate ideas, on purpose:
     //  - highlightedRow: where the d-pad is in the grid. Moves freely with up/down.
@@ -327,6 +328,8 @@ fun HomeScreen(
             // Work genuinely in progress: a sync is running, the catalogue check hasn't returned
             // yet, or channels ARE on disk and the guide is still building. Showing "No channels"
             // during it reads as failure thirty seconds after installing.
+            // Channels are on disk but every one is hidden (new channels start hidden): say where to pick them.
+            !isSyncing && channelsPresent == false && channelsOnDisk == true -> AllHiddenState()
             isSyncing || channelsPresent == null || channelsPresent == true -> LoadingState(isSyncing)
             // Nothing syncing and the catalogue is confirmed empty: the last load failed or
             // returned nothing — offer Retry and a way back to setup instead of spinning forever.
@@ -1134,3 +1137,26 @@ private fun EmptyState(onAddSource: () -> Unit) {
 private val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
 
 private fun formatTime(utcMillis: Long): String = timeFormat.format(Date(utcMillis))
+
+/** Every channel is hidden — new channels start hidden in Xutos, so point at where to show them. */
+@Composable
+private fun AllHiddenState() {
+    Column(
+        Modifier.fillMaxSize().padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            stringResource(R.string.xutos_all_hidden_title),
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            stringResource(R.string.xutos_all_hidden_body),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}

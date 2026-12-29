@@ -444,6 +444,12 @@ class ChannelsViewModel(app: Application) : AndroidViewModel(app) {
             .map { it > 0 }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Channels on disk at all (hidden included): true + no visible channels = everything hidden. */
+    val channelsOnDisk: StateFlow<Boolean?> =
+        graph.catalogRepository.observeAllChannelCount()
+            .map { it > 0 }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     fun selectCategory(id: String?) {
         favouritesOnly.value = false
         recentsOnly.value = false
